@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#9b3b2e">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#9b3b2e">
 <title>資治通鑑 每日朗讀</title>
 <style>
 :root{--bg:#f7f3ea;--card:#fffdf8;--ink:#2a2622;--mute:#7b7165;--acc:#9b3b2e;--acc2:#f3e2dc;--line:#e4dccd;--hit:#ffe58a}
@@ -50,7 +51,12 @@ mark{background:var(--hit);color:inherit;border-radius:3px}
 .done{text-align:center;margin:18px 0}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:.85rem;display:none;max-width:90%;z-index:20;font-family:system-ui,sans-serif}
 footer{max-width:760px;margin:0 auto;padding:8px 12px 40px;font-size:.78rem;color:var(--mute);font-family:system-ui,sans-serif;line-height:1.6}
+body:not(.hastr) .needtr{display:none}
 .num{font-size:.78rem;color:var(--mute)}
+.para.tr{border-left:3px solid var(--acc);padding-left:10px;margin-top:.1em;margin-bottom:.9em;color:var(--ink);opacity:.92;font-size:.95em;background:linear-gradient(90deg,var(--acc2),transparent 40%)}
+.vert .para.tr{border-left:0;border-right:0;border-inline-start:3px solid var(--acc);padding-left:0;padding-inline-start:8px;margin:0 .9em 0 .2em;background:none}
+#view.only-o .para.tr{display:none}
+#view.only-t .para.t:not(.tr):not(.notr){display:none}
 header.col .row{display:none}
 header.col .row.keep{display:flex}
 #view.vert{writing-mode:vertical-rl;width:100%;max-width:100%;height:var(--vh,70vh);overflow-x:auto;overflow-y:hidden;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
@@ -63,7 +69,7 @@ header.col .row.keep{display:flex}
 </head>
 <body>
 <header id="hdr">
-  <h1>資治通鑑 · 每日朗讀（約 20 分鐘／天） <button class="pill" id="hmenu" style="float:right;padding:2px 10px">▲ 收合</button></h1>
+  <h1>資治通鑑 · 每日朗讀（可匯入譯文） <button class="pill" id="hmenu" style="float:right;padding:2px 10px">▲ 收合</button></h1>
   <div class="row keep">
     <button class="pill" id="mcal">同步日曆</button>
     <button class="pill" id="mme">我的進度</button>
@@ -81,12 +87,16 @@ header.col .row.keep{display:flex}
     <button class="pill" id="pause">⏸ 暫停</button>
     <button class="pill" id="stop">■ 停止</button>
     <label>速度 <input type="range" id="rate" min="0.6" max="1.6" step="0.1" value="1"> <span id="rv">1.0×</span></label>
-    <select id="voice" aria-label="聲音"></select>
+    <label>原文聲音 <select id="voice" aria-label="原文聲音"></select></label>
+    <label class="needtr">譯文聲音 <select id="tvoice" aria-label="譯文聲音"></select></label>
+    <label class="needtr">朗讀 <select id="rm"><option value="b">原文＋譯文</option><option value="o">只唸原文</option><option value="t">只唸譯文</option></select></label>
+    <label class="needtr">顯示 <select id="dm"><option value="b">原文＋譯文</option><option value="o">只看原文</option><option value="t">只看譯文</option></select></label>
   </div>
   <div class="row">
     <button class="pill" data-p="range">範圍朗讀</button>
     <button class="pill" data-p="search">搜尋</button>
     <button class="pill" data-p="marks">書籤</button>
+    <button class="pill" id="imp">匯入譯文</button><input type="file" id="impf" accept=".zip,.json" style="display:none">
     <label><input type="checkbox" id="chain"> 點句後接著往下唸</label>
     <label>字級 <input type="range" id="fs" min="0.9" max="2.2" step="0.05" value="1.15" style="width:90px"></label>
     <button class="pill" id="lay">直式</button>
@@ -102,15 +112,15 @@ header.col .row.keep{display:flex}
 </main>
 <div id="toast"></div>
 <footer>
-  全書 294 卷，依字數切成 774 天（每天約 4,000 字，朗讀約 20 分鐘，實際依聲音與速度而定）。「同步日曆」從 2026-11-29 當天讀第 1 天，之後每天一天，讀完自動從頭開始；「我的進度」由你自己按「完成」前進。<br>
-  文字來源：維基文庫《資治通鑑》（胡三省音註已略去），以 CC BY-SA 4.0 授權；已移除編輯標記，罕用字無法顯示處以「□」表示。朗讀使用瀏覽器內建語音，品質依裝置而異。
+  全書 294 卷依字數切成 1,100 天（每天原文約 2,700 字、約 14 分鐘；若匯入譯文，譯文每天約 4,000 字、約 20 分鐘）。「同步日曆」從 2026-11-29 當天讀第 1 天，之後每天一天；「我的進度」由你自己按「完成」前進。<br>
+  原文：維基文庫《資治通鑑》（CC BY-SA 4.0，胡三省音註已略去；已移除編輯標記，罕用字以「□」表示）。本網頁不含任何譯文；「匯入譯文」是讓你從自己電腦選取自備的譯文檔，內容只存在這台裝置的瀏覽器裡，不會上傳。朗讀使用瀏覽器內建語音。
 </footer>
 <script>
 const $=id=>document.getElementById(id);
 const THEMES=['auto','light','dark'],TN={auto:'🌓 自動',light:'☀️ 淺色',dark:'🌙 深色'};
 function applyTheme(t){if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t);const b=document.getElementById('theme');if(b)b.textContent=TN[t]}
-(function(){let t='auto';try{t=localStorage.getItem('tj_theme')||'auto'}catch(e){}applyTheme(t);
-document.getElementById('theme').onclick=()=>{t=THEMES[(THEMES.indexOf(t)+1)%3];applyTheme(t);try{localStorage.setItem('tj_theme',t)}catch(e){}}})();
+(function(){let t='auto';try{t=localStorage.getItem('tt_theme')||'auto'}catch(e){}applyTheme(t);
+document.getElementById('theme').onclick=()=>{t=THEMES[(THEMES.indexOf(t)+1)%3];applyTheme(t);try{localStorage.setItem('tt_theme',t)}catch(e){}}})();
 
 const EPOCH=Date.UTC(2026,10,29);
 let META=null; const FILES={}, DAYS={}, UNITS={}, FLAT={};
@@ -126,12 +136,14 @@ async function getDay(n){
   const arr=await FILES[f]; arr.forEach(d=>DAYS[d.n]=d); return DAYS[n];
 }
 /* 一天 → 逐句單位：k=v/y/s */
+let TRANS=null;
 function unitsOf(n){
-  if(UNITS[n]) return UNITS[n]; const d=DAYS[n], out=[];
+  if(UNITS[n]) return UNITS[n]; const d=DAYS[n], out=[]; const tp=TRANS&&TRANS.days&&TRANS.days[n]; let pi=0;
   d.items.forEach(it=>{
     if(it.k==='v') out.push({k:'v',t:it.t,sp:it.t.replace(/　/g,'，')});
     else if(it.k==='y') out.push({k:'y',t:it.t+(it.c?'（續）':''),sp:it.sp});
-    else{ it.s.forEach((s,i)=>out.push({k:'s',t:s,sp:s,first:i===0})) }
+    else{ const tt=tp&&Array.isArray(tp[pi])?tp[pi]:null; pi++; const ht=!!tt; it.s.forEach((s,i)=>out.push({k:'s',t:s,sp:s,first:i===0,ht}));
+      if(ht) tt.forEach((s,i)=>out.push({k:'t',t:s,sp:s,first:i===0})) }
   });
   return UNITS[n]=out;
 }
@@ -140,15 +152,15 @@ function calDay(){
   const d=new Date(); const t=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());
   const k=Math.floor((t-EPOCH)/86400000); return (((k%META.D)+META.D)%META.D)+1;
 }
-let mode=store.get('tj_mode','cal'); let pday=store.get('tj_pday',1);
+let mode=store.get('tt_mode','cal'); let pday=store.get('tt_pday',1);
 const todayN=()=>mode==='cal'?calDay():Math.min(Math.max(pday,1),META.D);
 const dayLabel=n=>{const m=META.days[n-1];return '第 '+n+' 天｜'+volNum(m.v[0])+(m.v.length>1?'–'+volNum(m.v[m.v.length-1]):'')+(m.y?'｜'+(m.y[0].match(/（(.*)）/)||['','']) [1]+'年'+(m.y[1]!==m.y[0]?'起':''):'')};
 /* ---------- 狀態 ---------- */
 let cur={n:1}, runId=0, playing=null, paused=null, curEnd=null;
 function setPauseBtn(){$('pause').textContent=paused?'▶ 繼續':'⏸ 暫停'}
-const marks=store.get('tj_marks',[]);
+const marks=store.get('tt_marks',[]);
 const keyOf=(n,s)=>n+'|'+s;
-function saveLast(s){store.set('tj_last',{n:cur.n,s:s==null?0:s})}
+function saveLast(s){store.set('tt_last',{n:cur.n,s:s==null?0:s})}
 function refreshMode(){
   $('mcal').classList.toggle('on',mode==='cal'); $('mme').classList.toggle('on',mode==='me');
   const n=todayN();
@@ -168,16 +180,17 @@ function renderBanner(){
   const t=todayN();
   if(cur.n===t) h=`<div class="banner">📅 這就是${mode==='cal'?'今天的同步進度':'你目前的進度'}：第 ${cur.n} 天／共 ${META.D} 天（${(cur.n/META.D*100).toFixed(1)}%）</div>`;
   else h=`<div class="banner">第 ${cur.n} 天／共 ${META.D} 天　${mode==='cal'?'今日同步進度是第 '+t+' 天':'你的進度在第 '+t+' 天'}</div>`;
+  {const cpm=200*(+$('rate').value||1); const mo=Math.round(m.ch/cpm); if(TRANS&&TRANS.tc){const mt=Math.round(TRANS.tc[cur.n-1]/cpm); h+=`<div class="num" style="margin:-4px 0 8px">預估朗讀：只唸原文約 ${mo} 分、只唸譯文約 ${mt} 分、兩者約 ${mo+mt} 分（目前速度）</div>`} else h+=`<div class="num" style="margin:-4px 0 8px">預估朗讀：原文約 ${mo} 分（目前速度）</div>`}
   $('bn').innerHTML=h;
   const dn=$('doneBox');
-  dn.innerHTML=''; if(mode==='me'&&cur.n===pday){const b=document.createElement('button');b.className='pill today';b.textContent='✓ 今天讀完了，進入第 '+(pday%META.D+1)+' 天';b.onclick=()=>{pday=pday%META.D+1;store.set('tj_pday',pday);refreshMode();stopAll();toast('已記下，明天接著讀第 '+pday+' 天');go(pday)};dn.appendChild(b)}
+  dn.innerHTML=''; if(mode==='me'&&cur.n===pday){const b=document.createElement('button');b.className='pill today';b.textContent='✓ 今天讀完了，進入第 '+(pday%META.D+1)+' 天';b.onclick=()=>{pday=pday%META.D+1;store.set('tt_pday',pday);refreshMode();stopAll();toast('已記下，明天接著讀第 '+pday+' 天');go(pday)};dn.appendChild(b)}
 }
 function renderView(){
   const v=$('view'); v.innerHTML=''; const U=unitsOf(cur.n); let para=null;
   U.forEach((u,i)=>{
     if(u.k==='v'){const d=document.createElement('div');d.className='vol';const sp=document.createElement('span');sp.className='s';sp.dataset.s=i;sp.textContent=u.t;d.appendChild(sp);v.appendChild(d);para=null;return}
     if(u.k==='y'){const d=document.createElement('div');d.className='yr';const sp=document.createElement('span');sp.className='s';sp.dataset.s=i;sp.textContent=u.t;d.appendChild(sp);v.appendChild(d);para=null;return}
-    if(u.first||!para){para=document.createElement('div');para.className='para t';v.appendChild(para)}
+    if(u.first||!para){para=document.createElement('div');para.className='para t'+(u.k==='t'?' tr':(u.ht?'':' notr'));v.appendChild(para)}
     const sp=document.createElement('span'); sp.className='s'; sp.dataset.s=i;
     const p=document.createElement('button'); p.className='btn'; p.textContent='▶'; p.setAttribute('aria-label','朗讀這一句'); p.onclick=()=>onPlayClick(i);
     const st=document.createElement('button'); st.className='btn star'+(marks.some(m=>m.id===keyOf(cur.n,i))?' on':''); st.textContent='★'; st.setAttribute('aria-label','書籤'); st.onclick=()=>toggleMark(i,st,u.t);
@@ -193,9 +206,11 @@ function loadVoices(){
   zh.sort((a,b)=>(/TW|Hant/i.test(b.lang+b.name)?1:0)-(/TW|Hant/i.test(a.lang+a.name)?1:0));
   const sel=$('voice'); sel.innerHTML='';
   (zh.length?zh:voices).forEach(v=>{const o=document.createElement('option');o.value=v.name;o.textContent=v.name+' ('+v.lang+')';sel.appendChild(o)});
-  const saved=store.get('tj_voice',null);
+  const ts=$('tvoice'); ts.innerHTML=sel.innerHTML;
+  const saved=store.get('tt_voice',null), tsaved=store.get('tt_tvoice',null);
   const pref=zh.find(v=>v.name===saved)||zh.find(v=>/natural|neural|online|hsiao|yunjhe|google/i.test(v.name)&&/TW/i.test(v.lang+v.name))||zh[0];
   if(pref) sel.value=pref.name;
+  const others=zh.filter(v=>v!==pref); const tp=zh.find(v=>v.name===tsaved)||others.find(v=>/natural|neural|online|hsiao|yunjhe|google/i.test(v.name))||others[0]||pref; if(tp) ts.value=tp.name;
   if(!zh.length&&voices.length) toast('這個裝置沒有找到中文語音，請到系統設定安裝中文語音');
 }
 function clearMark(){document.querySelectorAll('.s.playing').forEach(e=>e.classList.remove('playing'));document.querySelectorAll('.btn.on:not(.star)').forEach(e=>{e.classList.remove('on');e.textContent='▶'})}
@@ -211,13 +226,15 @@ function pieces(t){
   while(rest.length>90){let i=Math.max(rest.lastIndexOf('，',90),rest.lastIndexOf('；',90),rest.lastIndexOf('：',90),rest.lastIndexOf('、',90)); if(i<20)i=89; out.push(rest.slice(0,i+1)); rest=rest.slice(i+1)}
   if(rest) out.push(rest); return out;
 }
-function say(text,my){
+function say(text,isT){
   return new Promise(res=>{
     const u=new SpeechSynthesisUtterance(text); u.lang='zh-TW'; u.rate=+$('rate').value;
-    const v=voices.find(x=>x.name===$('voice').value); if(v){u.voice=v;u.lang=v.lang}
+    const v=voices.find(x=>x.name===$(isT?'tvoice':'voice').value); if(v){u.voice=v;u.lang=v.lang}
     u.onend=()=>res(true); u.onerror=()=>res(false); speechSynthesis.speak(u);
   });
 }
+const rm=()=>$('rm').value;
+function allow(u){return u.k==='v'||u.k==='y'||(u.k==='s'?(rm()!=='t'||!u.ht):rm()!=='o')}
 /* endN: 播到第幾天（含）；null = 只播這一句 */
 async function playFrom(n,s,endN){
   const my=++runId; speechSynthesis.cancel(); curEnd=endN; paused=null; setPauseBtn();
@@ -226,8 +243,9 @@ async function playFrom(n,s,endN){
     if(my!==runId) return;
     const U=unitsOf(n);
     if(s>=U.length){ if(endN!=null&&n<endN&&n<META.D){n++;s=0;continue} break }
+    if(endN!=null&&!allow(U[s])){s++;continue}
     playing={n,s}; markPlaying(s); saveLast(s);
-    let ok=true; for(const p of pieces(U[s].sp)){ ok=await say(p,my); if(my!==runId) return; if(!ok) break }
+    let ok=true; for(const p of pieces(U[s].sp)){ ok=await say(p,U[s].k==='t'); if(my!==runId) return; if(!ok) break }
     if(!ok) break; if(endN==null) break; s++;
   }
   if(my===runId){playing=null;clearMark()}
@@ -241,7 +259,7 @@ function toggleMark(i,btn,t){
   const id=keyOf(cur.n,i), at=marks.findIndex(m=>m.id===id);
   if(at>=0){marks.splice(at,1);btn.classList.remove('on')}
   else{marks.unshift({id,n:cur.n,s:i,t:t.slice(0,100)});btn.classList.add('on')}
-  store.set('tj_marks',marks);
+  store.set('tt_marks',marks);
   if($('panel').dataset.p==='marks'&&!$('panel').classList.contains('hidden')) showPanel('marks',true);
 }
 /* ---------- 搜尋 ---------- */
@@ -253,7 +271,7 @@ async function runSearch(){
   for(let j=0;j<days.length;j++){
     if(all&&j%25===0){box.textContent='搜尋中… '+Math.round(j/days.length*100)+'%'; await new Promise(r=>setTimeout(r))}
     const n=days[j]; const f=await flatOf(n);
-    for(const x of f){ if(x.k==='s'&&toks.every(t=>x.t.includes(t))){total++; if(hits.length<80) hits.push({n,s:x.s,t:x.t})} }
+    for(const x of f){ if((x.k==='s'||x.k==='t')&&toks.every(t=>x.t.includes(t))){total++; if(hits.length<80) hits.push({n,s:x.s,t:(x.k==='t'?'【譯】':'')+x.t})} }
   }
   const re=new RegExp('('+toks.map(esc).join('|')+')','g');
   box.innerHTML=`<div class="num" style="margin:6px 0">共 ${total} 句${total>hits.length?'，顯示前 '+hits.length+' 句':''}</div>`;
@@ -284,7 +302,7 @@ function showPanel(name,keep){
     marks.forEach(m=>{
       const div=document.createElement('div'); div.className='res';
       div.innerHTML=`<small>${dayLabel(m.n)}　<button class="btn" style="width:auto;padding:0 8px" data-del="${m.id}">刪除</button></small>`+escH(m.t);
-      div.onclick=e=>{ if(e.target.dataset.del){const i=marks.findIndex(x=>x.id===e.target.dataset.del); if(i>=0){marks.splice(i,1);store.set('tj_marks',marks);showPanel('marks',true);renderView()} return }
+      div.onclick=e=>{ if(e.target.dataset.del){const i=marks.findIndex(x=>x.id===e.target.dataset.del); if(i>=0){marks.splice(i,1);store.set('tt_marks',marks);showPanel('marks',true);renderView()} return }
         stopAll();go(m.n,m.s,{flash:true}) };
       p.appendChild(div);
     });
@@ -304,39 +322,78 @@ $('pause').onclick=()=>{
   paused={n:playing.n,s:playing.s,endN:curEnd}; runId++; playing=null; speechSynthesis.cancel(); setPauseBtn();
 };
 $('today').onclick=()=>{stopAll();go(todayN())};
-$('mcal').onclick=()=>{mode='cal';store.set('tj_mode',mode);refreshMode();renderBanner();toast('同步日曆：今天是第 '+calDay()+' 天')};
-$('mme').onclick=()=>{mode='me';store.set('tj_mode',mode);refreshMode();renderBanner();toast('我的進度：第 '+pday+' 天')};
-$('rate').oninput=e=>{$('rv').textContent=(+e.target.value).toFixed(1)+'×';store.set('tj_rate',+e.target.value)};
-$('voice').onchange=e=>store.set('tj_voice',e.target.value);
-$('chain').onchange=e=>store.set('tj_chain',e.target.checked);
+$('mcal').onclick=()=>{mode='cal';store.set('tt_mode',mode);refreshMode();renderBanner();toast('同步日曆：今天是第 '+calDay()+' 天')};
+$('mme').onclick=()=>{mode='me';store.set('tt_mode',mode);refreshMode();renderBanner();toast('我的進度：第 '+pday+' 天')};
+$('rate').oninput=e=>{renderBanner();$('rv').textContent=(+e.target.value).toFixed(1)+'×';store.set('tt_rate',+e.target.value)};
+$('voice').onchange=e=>store.set('tt_voice',e.target.value);
+$('tvoice').onchange=e=>store.set('tt_tvoice',e.target.value);
+$('rm').onchange=e=>{store.set('tt_rm',e.target.value);renderBanner()};
+function applyDM(v){const x=$('view');x.classList.toggle('only-o',v==='o');x.classList.toggle('only-t',v==='t')}
+$('dm').onchange=e=>{store.set('tt_dm',e.target.value);applyDM(e.target.value)};
+$('chain').onchange=e=>store.set('tt_chain',e.target.checked);
 const FF=['','"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif','"DFKai-SB","BiauKai","Kaiti TC","KaiTi","標楷體",serif','"PMingLiU","Songti TC","SimSun","Noto Serif TC",serif'];
 function applyFF(i){if(FF[i])document.documentElement.style.setProperty('--ff',FF[i]);else document.documentElement.style.removeProperty('--ff')}
-$('ff').onchange=e=>{applyFF(+e.target.value);store.set('tj_ff',e.target.value)};
-let vert=store.get('tj_vert',false);
+$('ff').onchange=e=>{applyFF(+e.target.value);store.set('tt_ff',e.target.value)};
+let vert=store.get('tt_vert',false);
 function fitView(){const h=window.innerHeight-$('hdr').offsetHeight-90;document.documentElement.style.setProperty('--vh',Math.max(320,h)+'px')}
 function applyLayout(){$('view').classList.toggle('vert',vert);$('lay').textContent=vert?'橫式':'直式';$('lay').title='目前：'+(vert?'直式':'橫式')+'，按一下切換';fitView();if(vert)$('view').scrollLeft=0}
-$('lay').onclick=()=>{vert=!vert;store.set('tj_vert',vert);applyLayout();if(playing){const e=document.querySelector(`.s[data-s="${playing.s}"]`);if(e)e.scrollIntoView({block:'center',inline:'center'})}};
+$('lay').onclick=()=>{vert=!vert;store.set('tt_vert',vert);applyLayout();if(playing){const e=document.querySelector(`.s[data-s="${playing.s}"]`);if(e)e.scrollIntoView({block:'center',inline:'center'})}};
 window.addEventListener('resize',fitView);
 if(window.ResizeObserver)new ResizeObserver(fitView).observe($('hdr'));
 $('view').addEventListener('wheel',e=>{if(vert&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.currentTarget.scrollLeft-=e.deltaY;e.preventDefault()}},{passive:false});
 function applyHM(c){$('hdr').classList.toggle('col',c);$('hmenu').textContent=c?'▼ 功能表':'▲ 收合'}
-$('hmenu').onclick=()=>{const c=!$('hdr').classList.contains('col');applyHM(c);store.set('tj_hcol',c)};
-$('fs').oninput=e=>{document.documentElement.style.setProperty('--fs',e.target.value+'rem');store.set('tj_fs',e.target.value)};
+$('hmenu').onclick=()=>{const c=!$('hdr').classList.contains('col');applyHM(c);store.set('tt_hcol',c)};
+$('fs').oninput=e=>{document.documentElement.style.setProperty('--fs',e.target.value+'rem');store.set('tt_fs',e.target.value)};
 document.querySelectorAll('button[data-p]').forEach(b=>b.onclick=()=>showPanel(b.dataset.p));
+/* ---------- 匯入譯文（只存在本機瀏覽器） ---------- */
+const IDB={open(){return new Promise((res,rej)=>{const r=indexedDB.open('tt_db',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
+ async get(k){const db=await this.open();return new Promise((res,rej)=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
+ async set(k,v){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})},
+ async del(k){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').delete(k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}};
+async function unzipFirstJson(buf){
+  const dv=new DataView(buf); let e=-1; for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-70000);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}
+  if(e<0) throw new Error('不是 zip 檔'); const n=dv.getUint16(e+10,true); let p=dv.getUint32(e+16,true);
+  for(let k=0;k<n;k++){
+    if(dv.getUint32(p,true)!==0x02014b50) throw new Error('zip 格式錯誤');
+    const method=dv.getUint16(p+10,true), csz=dv.getUint32(p+20,true), nl=dv.getUint16(p+28,true), el=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true), lo=dv.getUint32(p+42,true);
+    const name=new TextDecoder().decode(new Uint8Array(buf,p+46,nl)); p+=46+nl+el+cl;
+    if(!/\.json$/i.test(name)) continue;
+    const ln=dv.getUint16(lo+26,true), le=dv.getUint16(lo+28,true), ds=lo+30+ln+le; const data=new Uint8Array(buf,ds,csz);
+    if(method===0) return new TextDecoder().decode(data);
+    if(method===8){ const st=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return new TextDecoder().decode(await new Response(st).arrayBuffer()) }
+    throw new Error('不支援的壓縮方式');
+  }
+  throw new Error('zip 裡找不到譯文檔');
+}
+function useTrans(t){TRANS=t; for(const k in UNITS) delete UNITS[k]; for(const k in FLAT) delete FLAT[k]; document.body.classList.toggle('hastr',!!t); $('imp').textContent=t?'更換／移除譯文':'匯入譯文'}
+$('imp').onclick=async()=>{ if(TRANS){ if(confirm('要移除這台裝置上已匯入的譯文嗎？\n（按「取消」則選擇新的譯文檔來更換）')){await IDB.del('trans');useTrans(null);stopAll();renderView();renderBanner();toast('已移除譯文');return} } $('impf').click() };
+$('impf').onchange=async e=>{
+  const f=e.target.files[0]; if(!f) return; e.target.value='';
+  try{
+    toast('讀取中…'); const buf=await f.arrayBuffer();
+    const txt=/\.json$/i.test(f.name)?new TextDecoder().decode(buf):await unzipFirstJson(buf);
+    const t=JSON.parse(txt); if(!t||t.ver!==1||t.D!==META.D||!t.days) throw new Error('這個檔案和本頁版本不符');
+    await IDB.set('trans',t); stopAll(); useTrans(t); await go(cur.n,null,{noScroll:true}); toast('譯文已匯入，只存在這個瀏覽器裡');
+  }catch(err){toast('匯入失敗：'+err.message)}
+};
 /* ---------- 啟動 ---------- */
 (async()=>{
   try{META=await (await fetch('data/index.json')).json()}catch(e){$('view').textContent='資料載入失敗，請重新整理。';return}
   $('dsel').innerHTML=META.days.map(m=>`<option value="${m.n}">${dayLabel(m.n)}</option>`).join('');
   $('vsel').innerHTML=META.vols.map((v,i)=>`<option value="${i}">${v.l}</option>`).join('');
-  $('rate').value=store.get('tj_rate',1); $('rv').textContent=(+$('rate').value).toFixed(1)+'×'; $('chain').checked=store.get('tj_chain',false);
-  const ffv=store.get('tj_ff','0'); $('ff').value=ffv; applyFF(+ffv);
-  const fs=store.get('tj_fs','1.15'); $('fs').value=fs; document.documentElement.style.setProperty('--fs',fs+'rem');
+  $('rate').value=store.get('tt_rate',1); $('rv').textContent=(+$('rate').value).toFixed(1)+'×'; $('chain').checked=store.get('tt_chain',false);
+  const ffv=store.get('tt_ff','0'); $('ff').value=ffv; applyFF(+ffv);
+  const fs=store.get('tt_fs','1.15'); $('fs').value=fs; document.documentElement.style.setProperty('--fs',fs+'rem');
   if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}else{toast('此瀏覽器不支援語音朗讀')}
-  applyHM(store.get('tj_hcol',false)); applyLayout(); refreshMode();
-  const last=store.get('tj_last',null);
+  $('rm').value=store.get('tt_rm','b'); $('dm').value=store.get('tt_dm','b'); applyDM($('dm').value);
+  applyHM(store.get('tt_hcol',false)); applyLayout();
+  try{const t=await IDB.get('trans'); if(t&&t.ver===1&&t.D===META.D) useTrans(t)}catch(e){}
+  refreshMode();
+  const last=store.get('tt_last',null);
   if(last&&last.n>=1&&last.n<=META.D){await go(last.n,last.s,{noScroll:true}); const el=document.querySelector(`.s[data-s="${last.s}"]`); if(el){el.scrollIntoView({block:'center',inline:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2500);toast('已回到上次讀到的地方（按「今日進度」可跳到今天）')}}
   else await go(todayN());
 })();
+
 
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 </script>
