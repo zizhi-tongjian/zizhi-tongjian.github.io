@@ -78,6 +78,7 @@ header.col .row.keep{display:flex}
   </div>
   <div class="row">
     <button class="pill" id="playday">▶ 朗讀本日</button>
+    <button class="pill" id="pause">⏸ 暫停</button>
     <button class="pill" id="stop">■ 停止</button>
     <label>速度 <input type="range" id="rate" min="0.6" max="1.6" step="0.1" value="1"> <span id="rv">1.0×</span></label>
     <select id="voice" aria-label="聲音"></select>
@@ -143,7 +144,8 @@ let mode=store.get('tj_mode','cal'); let pday=store.get('tj_pday',1);
 const todayN=()=>mode==='cal'?calDay():Math.min(Math.max(pday,1),META.D);
 const dayLabel=n=>{const m=META.days[n-1];return '第 '+n+' 天｜'+volNum(m.v[0])+(m.v.length>1?'–'+volNum(m.v[m.v.length-1]):'')+(m.y?'｜'+(m.y[0].match(/（(.*)）/)||['','']) [1]+'年'+(m.y[1]!==m.y[0]?'起':''):'')};
 /* ---------- 狀態 ---------- */
-let cur={n:1}, runId=0, playing=null;
+let cur={n:1}, runId=0, playing=null, paused=null, curEnd=null;
+function setPauseBtn(){$('pause').textContent=paused?'▶ 繼續':'⏸ 暫停'}
 const marks=store.get('tj_marks',[]);
 const keyOf=(n,s)=>n+'|'+s;
 function saveLast(s){store.set('tj_last',{n:cur.n,s:s==null?0:s})}
@@ -202,7 +204,7 @@ function markPlaying(i){
   sp.classList.add('playing'); const b=sp.querySelector('.btn'); if(b){b.classList.add('on');b.textContent='❚❚'}
   sp.scrollIntoView({block:'center',inline:'center',behavior:'smooth'});
 }
-function stopAll(){runId++;playing=null;speechSynthesis.cancel();clearMark()}
+function stopAll(){runId++;playing=null;speechSynthesis.cancel();clearMark();paused=null;setPauseBtn()}
 const speakText=t=>t.replace(/□/g,'').replace(/[「」『』《》〈〉（）]/g,'').trim();
 function pieces(t){
   t=speakText(t); if(t.length<=90) return t?[t]:[]; const out=[]; let rest=t;
@@ -218,7 +220,7 @@ function say(text,my){
 }
 /* endN: 播到第幾天（含）；null = 只播這一句 */
 async function playFrom(n,s,endN){
-  const my=++runId; speechSynthesis.cancel();
+  const my=++runId; speechSynthesis.cancel(); curEnd=endN; paused=null; setPauseBtn();
   while(my===runId){
     if(n!==cur.n) await go(n,null,{noScroll:true});
     if(my!==runId) return;
@@ -296,6 +298,11 @@ $('prev').onclick=$('prev2').onclick=()=>step(-1);
 $('next').onclick=$('next2').onclick=()=>step(1);
 $('playday').onclick=()=>playFrom(cur.n,0,cur.n);
 $('stop').onclick=stopAll;
+$('pause').onclick=()=>{
+  if(paused){const q=paused;paused=null;setPauseBtn();playFrom(q.n,q.s,q.endN);return}
+  if(!playing){toast('目前沒有在朗讀');return}
+  paused={n:playing.n,s:playing.s,endN:curEnd}; runId++; playing=null; speechSynthesis.cancel(); setPauseBtn();
+};
 $('today').onclick=()=>{stopAll();go(todayN())};
 $('mcal').onclick=()=>{mode='cal';store.set('tj_mode',mode);refreshMode();renderBanner();toast('同步日曆：今天是第 '+calDay()+' 天')};
 $('mme').onclick=()=>{mode='me';store.set('tj_mode',mode);refreshMode();renderBanner();toast('我的進度：第 '+pday+' 天')};
