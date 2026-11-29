@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#9b3b2e">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>資治通鑑 每日朗讀</title>
 <style>
 :root{--bg:#f7f3ea;--card:#fffdf8;--ink:#2a2622;--mute:#7b7165;--acc:#9b3b2e;--acc2:#f3e2dc;--line:#e4dccd;--hit:#ffe58a}
@@ -326,6 +330,8 @@ document.querySelectorAll('button[data-p]').forEach(b=>b.onclick=()=>showPanel(b
   if(last&&last.n>=1&&last.n<=META.D){await go(last.n,last.s,{noScroll:true}); const el=document.querySelector(`.s[data-s="${last.s}"]`); if(el){el.scrollIntoView({block:'center',inline:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2500);toast('已回到上次讀到的地方（按「今日進度」可跳到今天）')}}
   else await go(todayN());
 })();
+
+if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 </script>
 </body>
 </html>
