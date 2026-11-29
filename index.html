@@ -112,8 +112,8 @@ header.col .row.keep{display:flex}
 </main>
 <div id="toast"></div>
 <footer>
-  全書 294 卷依字數切成 1,100 天（每天原文約 2,700 字、約 14 分鐘；若匯入譯文，譯文每天約 4,000 字、約 20 分鐘）。「同步日曆」從 2026-11-29 當天讀第 1 天，之後每天一天；「我的進度」由你自己按「完成」前進。<br>
-  原文：維基文庫《資治通鑑》（CC BY-SA 4.0，胡三省音註已略去；已移除編輯標記，罕用字以「□」表示）。本網頁不含任何譯文；「匯入譯文」是讓你從自己電腦選取自備的譯文檔，內容只存在這台裝置的瀏覽器裡，不會上傳。朗讀使用瀏覽器內建語音。
+  全書 294 卷依字數切成 1,100 天（每天原文約 2,700 字、約 14 分鐘；匯入譯文版後，譯文每天約 4,500 字、約 22 分鐘）。「同步日曆」從 2026-11-29 當天讀第 1 天，之後每天一天；「我的進度」由你自己按「完成」前進。<br>
+  原文：維基文庫《資治通鑑》（CC BY-SA 4.0，胡三省音註已略去；已移除編輯標記，罕用字以「□」表示）。本網頁不含任何譯文；「匯入譯文」是讓你從自己電腦選取自備的檔案（原文與譯文逐段配對），內容只存在這台裝置的瀏覽器裡，不會上傳；匯入後以匯入的原文為準，天數分段也會跟著改變。朗讀使用瀏覽器內建語音。
 </footer>
 <script>
 const $=id=>document.getElementById(id);
@@ -129,20 +129,21 @@ function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';cle
 const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const escH=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const volNum=l=>l.split(/\s|　/)[0];
+let IMP=null, PUB_META=null, ED='w';
 async function getDay(n){
+  if(IMP){DAYS[n]=IMP.days[n-1];return DAYS[n]}
   if(DAYS[n]) return DAYS[n];
   const f=Math.floor((n-1)/META.per);
   if(!FILES[f]) FILES[f]=fetch('data/d'+String(f).padStart(2,'0')+'.json').then(r=>{if(!r.ok)throw new Error('load');return r.json()});
   const arr=await FILES[f]; arr.forEach(d=>DAYS[d.n]=d); return DAYS[n];
 }
 /* 一天 → 逐句單位：k=v/y/s */
-let TRANS=null;
 function unitsOf(n){
-  if(UNITS[n]) return UNITS[n]; const d=DAYS[n], out=[]; const tp=TRANS&&TRANS.days&&TRANS.days[n]; let pi=0;
+  if(UNITS[n]) return UNITS[n]; const d=DAYS[n], out=[]; 
   d.items.forEach(it=>{
     if(it.k==='v') out.push({k:'v',t:it.t,sp:it.t.replace(/　/g,'，')});
     else if(it.k==='y') out.push({k:'y',t:it.t+(it.c?'（續）':''),sp:it.sp});
-    else{ const tt=tp&&Array.isArray(tp[pi])?tp[pi]:null; pi++; const ht=!!tt; it.s.forEach((s,i)=>out.push({k:'s',t:s,sp:s,first:i===0,ht}));
+    else{ const tt=it.t||null; const ht=!!tt; it.s.forEach((s,i)=>out.push({k:'s',t:s,sp:s,first:i===0,ht}));
       if(ht) tt.forEach((s,i)=>out.push({k:'t',t:s,sp:s,first:i===0})) }
   });
   return UNITS[n]=out;
@@ -159,8 +160,9 @@ const dayLabel=n=>{const m=META.days[n-1];return '第 '+n+' 天｜'+volNum(m.v[0
 let cur={n:1}, runId=0, playing=null, paused=null, curEnd=null;
 function setPauseBtn(){$('pause').textContent=paused?'▶ 繼續':'⏸ 暫停'}
 const marks=store.get('tt_marks',[]);
-const keyOf=(n,s)=>n+'|'+s;
-function saveLast(s){store.set('tt_last',{n:cur.n,s:s==null?0:s})}
+const keyOf=(n,s)=>(ED==='b'?'b':'')+n+'|'+s;
+const lastKey=()=>ED==='b'?'tt_last_b':'tt_last';
+function saveLast(s){store.set(lastKey(),{n:cur.n,s:s==null?0:s})}
 function refreshMode(){
   $('mcal').classList.toggle('on',mode==='cal'); $('mme').classList.toggle('on',mode==='me');
   const n=todayN();
@@ -180,7 +182,7 @@ function renderBanner(){
   const t=todayN();
   if(cur.n===t) h=`<div class="banner">📅 這就是${mode==='cal'?'今天的同步進度':'你目前的進度'}：第 ${cur.n} 天／共 ${META.D} 天（${(cur.n/META.D*100).toFixed(1)}%）</div>`;
   else h=`<div class="banner">第 ${cur.n} 天／共 ${META.D} 天　${mode==='cal'?'今日同步進度是第 '+t+' 天':'你的進度在第 '+t+' 天'}</div>`;
-  {const cpm=200*(+$('rate').value||1); const mo=Math.round(m.ch/cpm); if(TRANS&&TRANS.tc){const mt=Math.round(TRANS.tc[cur.n-1]/cpm); h+=`<div class="num" style="margin:-4px 0 8px">預估朗讀：只唸原文約 ${mo} 分、只唸譯文約 ${mt} 分、兩者約 ${mo+mt} 分（目前速度）</div>`} else h+=`<div class="num" style="margin:-4px 0 8px">預估朗讀：原文約 ${mo} 分（目前速度）</div>`}
+  {const cpm=200*(+$('rate').value||1); const mo=Math.round(m.ch/cpm); if(IMP&&m.tc){const mt=Math.round(m.tc/cpm); h+=`<div class="num" style="margin:-4px 0 8px">預估朗讀：只唸原文約 ${mo} 分、只唸譯文約 ${mt} 分、兩者約 ${mo+mt} 分（目前速度）</div>`} else h+=`<div class="num" style="margin:-4px 0 8px">預估朗讀：原文約 ${mo} 分（目前速度）</div>`}
   $('bn').innerHTML=h;
   const dn=$('doneBox');
   dn.innerHTML=''; if(mode==='me'&&cur.n===pday){const b=document.createElement('button');b.className='pill today';b.textContent='✓ 今天讀完了，進入第 '+(pday%META.D+1)+' 天';b.onclick=()=>{pday=pday%META.D+1;store.set('tt_pday',pday);refreshMode();stopAll();toast('已記下，明天接著讀第 '+pday+' 天');go(pday)};dn.appendChild(b)}
@@ -258,7 +260,7 @@ function onPlayClick(i){
 function toggleMark(i,btn,t){
   const id=keyOf(cur.n,i), at=marks.findIndex(m=>m.id===id);
   if(at>=0){marks.splice(at,1);btn.classList.remove('on')}
-  else{marks.unshift({id,n:cur.n,s:i,t:t.slice(0,100)});btn.classList.add('on')}
+  else{marks.unshift({id,n:cur.n,s:i,t:t.slice(0,100),ed:ED});btn.classList.add('on')}
   store.set('tt_marks',marks);
   if($('panel').dataset.p==='marks'&&!$('panel').classList.contains('hidden')) showPanel('marks',true);
 }
@@ -298,8 +300,8 @@ function showPanel(name,keep){
     $('q').value=prevQ; $('qgo').onclick=runSearch; $('q').onkeydown=e=>{if(e.key==='Enter')runSearch()};
     if(!keep) $('q').focus();
   }else if(name==='marks'){
-    p.innerHTML=`<div class="num" style="margin-bottom:6px">共 ${marks.length} 個書籤（存在這個瀏覽器裡）</div>`;
-    marks.forEach(m=>{
+    p.innerHTML=`<div class="num" style="margin-bottom:6px">共 ${marks.filter(m=>(m.ed||'w')===ED).length} 個書籤（存在這個瀏覽器裡）</div>`;
+    marks.filter(m=>(m.ed||'w')===ED).forEach(m=>{
       const div=document.createElement('div'); div.className='res';
       div.innerHTML=`<small>${dayLabel(m.n)}　<button class="btn" style="width:auto;padding:0 8px" data-del="${m.id}">刪除</button></small>`+escH(m.t);
       div.onclick=e=>{ if(e.target.dataset.del){const i=marks.findIndex(x=>x.id===e.target.dataset.del); if(i>=0){marks.splice(i,1);store.set('tt_marks',marks);showPanel('marks',true);renderView()} return }
@@ -365,31 +367,39 @@ async function unzipFirstJson(buf){
   }
   throw new Error('zip 裡找不到譯文檔');
 }
-function useTrans(t){TRANS=t; for(const k in UNITS) delete UNITS[k]; for(const k in FLAT) delete FLAT[k]; document.body.classList.toggle('hastr',!!t); $('imp').textContent=t?'更換／移除譯文':'匯入譯文'}
-$('imp').onclick=async()=>{ if(TRANS){ if(confirm('要移除這台裝置上已匯入的譯文嗎？\n（按「取消」則選擇新的譯文檔來更換）')){await IDB.del('trans');useTrans(null);stopAll();renderView();renderBanner();toast('已移除譯文');return} } $('impf').click() };
+function initSelects(){
+  $('dsel').innerHTML=META.days.map(m=>`<option value="${m.n}">${dayLabel(m.n)}</option>`).join('');
+  $('vsel').innerHTML=META.vols.map((v,i)=>`<option value="${i}">${v.l}</option>`).join('');
+}
+function useEdition(t){
+  IMP=t; ED=t?'b':'w'; META=t?t.meta:PUB_META; META.per=META.per||50;
+  for(const k in UNITS) delete UNITS[k]; for(const k in FLAT) delete FLAT[k]; for(const k in DAYS) delete DAYS[k];
+  document.body.classList.toggle('hastr',!!t); $('imp').textContent=t?'更換／移除譯文':'匯入譯文'; initSelects();
+}
+$('imp').onclick=async()=>{ if(IMP){ if(confirm('要移除這台裝置上已匯入的譯文版本嗎？\n（按「取消」則選擇新的檔案來更換）')){await IDB.del('edition');useEdition(null);stopAll();await go(Math.min(cur.n,META.D),null,{noScroll:true});toast('已移除，回到原文版');return} } $('impf').click() };
 $('impf').onchange=async e=>{
   const f=e.target.files[0]; if(!f) return; e.target.value='';
   try{
     toast('讀取中…'); const buf=await f.arrayBuffer();
     const txt=/\.json$/i.test(f.name)?new TextDecoder().decode(buf):await unzipFirstJson(buf);
-    const t=JSON.parse(txt); if(!t||t.ver!==1||t.D!==META.D||!t.days) throw new Error('這個檔案和本頁版本不符');
-    await IDB.set('trans',t); stopAll(); useTrans(t); await go(cur.n,null,{noScroll:true}); toast('譯文已匯入，只存在這個瀏覽器裡');
+    const t=JSON.parse(txt); if(!t||t.ver!==2||!t.days||!t.meta||t.days.length!==t.D) throw new Error('這個檔案和本頁版本不符');
+    await IDB.set('edition',t); stopAll(); useEdition(t); const l=store.get(lastKey(),null); await go(l&&l.n<=META.D?l.n:todayN(),null,{noScroll:true}); toast('已匯入，只存在這個瀏覽器裡');
   }catch(err){toast('匯入失敗：'+err.message)}
 };
 /* ---------- 啟動 ---------- */
 (async()=>{
   try{META=await (await fetch('data/index.json')).json()}catch(e){$('view').textContent='資料載入失敗，請重新整理。';return}
-  $('dsel').innerHTML=META.days.map(m=>`<option value="${m.n}">${dayLabel(m.n)}</option>`).join('');
-  $('vsel').innerHTML=META.vols.map((v,i)=>`<option value="${i}">${v.l}</option>`).join('');
+  PUB_META=META; initSelects();
   $('rate').value=store.get('tt_rate',1); $('rv').textContent=(+$('rate').value).toFixed(1)+'×'; $('chain').checked=store.get('tt_chain',false);
   const ffv=store.get('tt_ff','0'); $('ff').value=ffv; applyFF(+ffv);
   const fs=store.get('tt_fs','1.15'); $('fs').value=fs; document.documentElement.style.setProperty('--fs',fs+'rem');
   if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}else{toast('此瀏覽器不支援語音朗讀')}
   $('rm').value=store.get('tt_rm','b'); $('dm').value=store.get('tt_dm','b'); applyDM($('dm').value);
   applyHM(store.get('tt_hcol',false)); applyLayout();
-  try{const t=await IDB.get('trans'); if(t&&t.ver===1&&t.D===META.D) useTrans(t)}catch(e){}
+  try{await IDB.del('trans')}catch(e){}
+  try{const t=await IDB.get('edition'); if(t&&t.ver===2&&t.days&&t.days.length===t.D) useEdition(t)}catch(e){}
   refreshMode();
-  const last=store.get('tt_last',null);
+  const last=store.get(lastKey(),null);
   if(last&&last.n>=1&&last.n<=META.D){await go(last.n,last.s,{noScroll:true}); const el=document.querySelector(`.s[data-s="${last.s}"]`); if(el){el.scrollIntoView({block:'center',inline:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2500);toast('已回到上次讀到的地方（按「今日進度」可跳到今天）')}}
   else await go(todayN());
 })();
