@@ -221,7 +221,28 @@ function markPlaying(i){
   sp.classList.add('playing'); const b=sp.querySelector('.btn'); if(b){b.classList.add('on');b.textContent='❚❚'}
   sp.scrollIntoView({block:'center',inline:'center',behavior:'smooth'});
 }
-function stopAll(){runId++;playing=null;speechSynthesis.cancel();clearMark();paused=null;setPauseBtn()}
+function stopAll(){runId++;playing=null;resumeQ=null;keepOff();speechSynthesis.cancel();clearMark();paused=null;setPauseBtn()}
+/* 背景／切換畫面後繼續朗讀：靜音音訊保持媒體工作階段，回到畫面時自動從當句續播 */
+let keepA=null, resumeQ=null;
+function silentWav(){const sr=8000,n=sr,b=new Uint8Array(44+n),d=new DataView(b.buffer);const w=(o,t)=>{for(let i=0;i<t.length;i++)b[o+i]=t.charCodeAt(i)};
+  w(0,'RIFF');d.setUint32(4,36+n,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,sr,true);d.setUint32(28,sr,true);d.setUint16(32,1,true);d.setUint16(34,8,true);w(36,'data');d.setUint32(40,n,true);b.fill(128,44);
+  let s='';for(let i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return 'data:audio/wav;base64,'+btoa(s)}
+function keepOn(){try{if(!keepA){keepA=new Audio(silentWav());keepA.loop=true;keepA.volume=0.01}keepA.play().catch(()=>{});
+  if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:'資治通鑑 第 '+cur.n+' 天',artist:'每日朗讀'});navigator.mediaSession.playbackState='playing'}}catch(e){}}
+function keepOff(){try{keepA&&keepA.pause();if('mediaSession' in navigator)navigator.mediaSession.playbackState='none'}catch(e){}}
+function resumeNow(){
+  if(paused||!(playing||resumeQ)) return;
+  const q=playing?{n:playing.n,s:playing.s,endN:curEnd}:resumeQ; resumeQ=null;
+  playFrom(q.n,q.s,q.endN);
+}
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') setTimeout(resumeNow,300) });
+window.addEventListener('pageshow',()=>setTimeout(resumeNow,300));
+try{ if('mediaSession' in navigator){
+  navigator.mediaSession.setActionHandler('pause',()=>$('pause').click());
+  navigator.mediaSession.setActionHandler('play',()=>{ if(paused)$('pause').click(); else resumeNow() });
+  navigator.mediaSession.setActionHandler('stop',()=>stopAll());
+}}catch(e){}
+
 const speakText=t=>t.replace(/□/g,'').replace(/[「」『』《》〈〉（）]/g,'').trim();
 function pieces(t){
   t=speakText(t); if(t.length<=90) return t?[t]:[]; const out=[]; let rest=t;
@@ -239,7 +260,7 @@ const rm=()=>$('rm').value;
 function allow(u){return u.k==='v'||u.k==='y'||(u.k==='s'?(rm()!=='t'||!u.ht):rm()!=='o')}
 /* endN: 播到第幾天（含）；null = 只播這一句 */
 async function playFrom(n,s,endN){
-  const my=++runId; speechSynthesis.cancel(); curEnd=endN; paused=null; setPauseBtn();
+  const my=++runId; speechSynthesis.cancel(); curEnd=endN; paused=null; resumeQ=null; setPauseBtn(); keepOn();
   while(my===runId){
     if(n!==cur.n) await go(n,null,{noScroll:true});
     if(my!==runId) return;
@@ -248,9 +269,9 @@ async function playFrom(n,s,endN){
     if(endN!=null&&!allow(U[s])){s++;continue}
     playing={n,s}; markPlaying(s); saveLast(s);
     let ok=true; for(const p of pieces(U[s].sp)){ ok=await say(p,U[s].k==='t'); if(my!==runId) return; if(!ok) break }
-    if(!ok) break; if(endN==null) break; s++;
+    if(!ok){ if(document.hidden) resumeQ={n,s,endN}; else resumeQ={n,s,endN}; break } if(endN==null) break; s++;
   }
-  if(my===runId){playing=null;clearMark()}
+  if(my===runId){ if(!resumeQ){keepOff()} playing=null;clearMark()}
 }
 function onPlayClick(i){
   if(playing&&playing.n===cur.n&&playing.s===i){stopAll();return}
@@ -321,7 +342,7 @@ $('stop').onclick=stopAll;
 $('pause').onclick=()=>{
   if(paused){const q=paused;paused=null;setPauseBtn();playFrom(q.n,q.s,q.endN);return}
   if(!playing){toast('目前沒有在朗讀');return}
-  paused={n:playing.n,s:playing.s,endN:curEnd}; runId++; playing=null; speechSynthesis.cancel(); setPauseBtn();
+  paused={n:playing.n,s:playing.s,endN:curEnd}; runId++; playing=null; resumeQ=null; keepOff(); speechSynthesis.cancel(); setPauseBtn();
 };
 $('today').onclick=()=>{stopAll();go(todayN())};
 $('mcal').onclick=()=>{mode='cal';store.set('tt_mode',mode);refreshMode();renderBanner();toast('同步日曆：今天是第 '+calDay()+' 天')};
